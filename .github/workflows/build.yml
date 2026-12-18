@@ -20,21 +20,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.12   # stabilna wersja, 9.x czasem miewa problemy
+          gradle-version: 9.8.0
 
       - name: Zbuduj moda
         working-directory: rubycolosseum
         run: gradle build --no-daemon --stacktrace
-
-      - name: Pokaż błędy
-        if: failure()
-        working-directory: rubycolosseum
-        run: |
-          echo "## Błędy kompilacji" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          # pokaż ostatnie 100 linii logu
-          tail -n 100 build/reports/problems/problems-report.html 2>/dev/null || true
-          echo '```' >> $GITHUB_STEP_SUMMARY
 
       - name: Upload jar
         if: success()
