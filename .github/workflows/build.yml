@@ -1,31 +1,44 @@
 name: build
+
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Rozpakuj zip
         run: unzip -o rubycolosseum-fabric-26.4.zip
-      - uses: actions/setup-java@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.8.0
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Zbuduj moda
         working-directory: rubycolosseum
-        run: gradle build --no-daemon > build.log 2>&1
-      - name: Pokaz bledy
+        run: |
+          ./gradlew build --no-daemon || gradle build --no-daemon
+        # Najpierw próbuje wrappera, jak go nie ma to zwykły gradle
+
+      - name: Pokaż błędy
         if: failure()
         working-directory: rubycolosseum
         run: |
-          echo '## Bledy kompilacji' >> $GITHUB_STEP_SUMMARY
-          echo '~~~' >> $GITHUB_STEP_SUMMARY
-          grep -A2 'error:' build.log | head -150 >> $GITHUB_STEP_SUMMARY || true
-          echo '~~~' >> $GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v4
+          echo "## Błędy kompilacji" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat build.log 2>/dev/null || true
+          # jeśli nie ma build.log, pokaż ostatnie linie z logu
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload jar
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: rubycolosseum-jar
           path: rubycolosseum/build/libs/*.jar
